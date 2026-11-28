@@ -35,6 +35,7 @@ enum cvi_isp_buf_src {
 };
 
 struct isp_buffer {
+	u64 fe_sof_ns;
 	enum cvi_isp_raw  raw_num;
 	enum cvi_isp_chn_num chn_num;
 	uint64_t          addr;

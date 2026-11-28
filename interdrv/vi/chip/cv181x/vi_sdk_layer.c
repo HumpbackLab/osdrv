@@ -992,13 +992,14 @@ CVI_S32 vi_get_smooth_rawdump(VI_PIPE ViPipe, VIDEO_FRAME_INFO_S *pstFrameInfo, 
 {
 	CVI_S32 ret;
 	struct cvi_vip_isp_raw_blk dump[2];
-	int dev_id = 0, frm_num = 1, i = 0;
+	int dev_id = ViPipe, frm_num = 1, i = 0;
+	u64 fe_sof_ns[2] = {0};
 
 	memset(dump, 0, sizeof(dump));
 	dump[0].raw_dump.raw_num = dump[1].raw_dump.raw_num = ViPipe;
 	dump[0].time_out = dump[1].time_out = s32MilliSec;
 
-	ret = isp_get_smooth_raw_dump(gvdev, dump);
+	ret = isp_get_smooth_raw_dump(gvdev, dump, fe_sof_ns);
 	if (ret != CVI_SUCCESS) {
 		vi_pr(VI_ERR, "isp_smooth_raw_dump failed\n");
 		return CVI_FAILURE;
@@ -1031,12 +1032,16 @@ CVI_S32 vi_get_smooth_rawdump(VI_PIPE ViPipe, VIDEO_FRAME_INFO_S *pstFrameInfo, 
 		pstFrameInfo[i].stVFrame.u64PhyAddr[0]  = dump[i].raw_dump.phy_addr;
 		pstFrameInfo[i].stVFrame.u32Length[0]   = dump[i].raw_dump.size;
 		pstFrameInfo[i].stVFrame.enBayerFormat  = gViCtx->devAttr[dev_id].enBayerFormat;
-		pstFrameInfo[i].stVFrame.enCompressMode = gViCtx->pipeAttr[0].enCompressMode;
+		pstFrameInfo[i].stVFrame.enCompressMode = gViCtx->pipeAttr[ViPipe].enCompressMode;
 		pstFrameInfo[i].stVFrame.u32Width       = dump[i].src_w;
 		pstFrameInfo[i].stVFrame.u32Height      = dump[i].src_h;
 		pstFrameInfo[i].stVFrame.s16OffsetLeft  = dump[i].crop_x;
 		pstFrameInfo[i].stVFrame.s16OffsetTop   = dump[i].crop_y;
 		pstFrameInfo[i].stVFrame.u32TimeRef     = dump[i].frm_num;
+		if (fe_sof_ns[i])
+			pstFrameInfo[i].stVFrame.u64PTS = div_u64(fe_sof_ns[i], 1000);
+		if (dump[i].src_h)
+			pstFrameInfo[i].stVFrame.u32Stride[0] = dump[i].raw_dump.size / dump[i].src_h;
 		vi_pr(VI_DBG, "Get paddr(0x%llx) size(%d) frm_num(%d)\n",
 			pstFrameInfo[i].stVFrame.u64PhyAddr[0],
 			pstFrameInfo[i].stVFrame.u32Length[0],
@@ -1070,6 +1075,7 @@ CVI_S32 vi_put_smooth_rawdump(VI_PIPE ViPipe, VIDEO_FRAME_INFO_S *pstFrameInfo)
 			return CVI_FAILURE;
 		}
 
+		dump[i].raw_dump.raw_num = ViPipe;
 		dump[i].raw_dump.phy_addr = pstFrameInfo[i].stVFrame.u64PhyAddr[0];
 		vi_pr(VI_DBG, "Put paddr(0x%llx)\n", dump[i].raw_dump.phy_addr);
 	}

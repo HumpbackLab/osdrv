@@ -255,7 +255,8 @@ int isp_stop_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_smooth_
 	return 0;
 }
 
-int isp_get_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk *dump)
+int isp_get_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk *dump,
+			   u64 *fe_sof_ns)
 {
 	struct isp_ctx *ctx = &vdev->ctx;
 	struct isp_buffer *b = NULL, *b_se = NULL;
@@ -263,7 +264,7 @@ int isp_get_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk 
 	u8 raw_num = dump[0].raw_dump.raw_num;
 
 	ret = wait_event_interruptible_timeout(
-		vdev->isp_int_wait_q[raw_num], vdev->isp_int_flag[raw_num] != 0,
+		vdev->isp_int_wait_q[raw_num], isp_next_buf(&raw_dump_b_dq[raw_num]) != NULL,
 		msecs_to_jiffies(dump->time_out));
 
 	vdev->isp_int_flag[raw_num] = 0;
@@ -300,6 +301,7 @@ int isp_get_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk 
 	dump[0].frm_num           = b->frm_num;
 	dump[0].raw_dump.size     = b->byr_size;
 	dump[0].raw_dump.phy_addr = b->addr;
+	fe_sof_ns[0] = b->fe_sof_ns;
 	vfree(b);
 
 	if (ctx->isp_pipe_cfg[raw_num].is_hdr_on) {
@@ -323,6 +325,7 @@ int isp_get_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk 
 		dump[1].frm_num           = b_se->frm_num;
 		dump[1].raw_dump.size     = b_se->byr_size;
 		dump[1].raw_dump.phy_addr = b_se->addr;
+		fe_sof_ns[1] = b_se->fe_sof_ns;
 		vfree(b_se);
 	}
 

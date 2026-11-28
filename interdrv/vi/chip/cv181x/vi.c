@@ -64,6 +64,10 @@ module_param(stop_stream_en, int, 0644);
 bool ctrl_flow = false;
 module_param(ctrl_flow, bool, 0644);
 
+static bool tidesense_fe_only;
+module_param(tidesense_fe_only, bool, 0444);
+MODULE_PARM_DESC(tidesense_fe_only, "Route TideSense stereo RAW to front-end DMA only");
+
 VI_DEV_ATTR_S tmp_dev_attr;
 VI_PIPE_ATTR_S tmp_pipe_attr;
 VI_CHN_ATTR_S tmp_chn_attr;
@@ -4239,6 +4243,9 @@ static void _post_hw_enque(
 	enum cvi_isp_chn_num chn_num = ISP_CHN0;
 	bool is_bypass = false;
 
+	if (tidesense_fe_only && _is_be_post_online(ctx))
+		return;
+
 	//singel frame low power mode only handle 1 frame
 	if (ctx->is_post_trig_first && ctx->suspend_resume_en) {
 		vi_pr(VI_INFO, "already post_hw_enque first\n");
@@ -8020,6 +8027,27 @@ static inline void _isp_pre_fe_done_handler(
 			return;
 		}
 
+		if (tidesense_fe_only) {
+			if (atomic_read(&vdev->isp_raw_dump_en[cur_raw]) == 3) {
+				u32 width = ctx->isp_pipe_cfg[cur_raw].crop.w;
+				u32 height = ctx->isp_pipe_cfg[cur_raw].crop.h;
+				u32 dma = raw_num == ISP_PRERAW_A ? ISP_BLK_ID_DMA_CTL6 : ISP_BLK_ID_DMA_CTL12;
+
+				b->crop_le.w = width;
+				b->crop_le.h = height;
+				b->byr_size = ispblk_dma_get_size(ctx, dma, width, height);
+				b->frm_num = vdev->pre_fe_sof_cnt[cur_raw][chn_num];
+				b->fe_sof_ns = vdev->fe_sof_ns[raw_num];
+				isp_buf_queue(raw_d_q, b);
+				_isp_raw_dump_chk(vdev, cur_raw, b->frm_num);
+			} else {
+				isp_buf_queue(fe_out_q, b);
+			}
+			atomic_set(&vdev->pre_fe_state[raw_num][chn_num], ISP_PRERAW_IDLE);
+			_pre_hw_enque(vdev, next_raw, chn_num);
+			return;
+		}
+
 		m_info = ispblk_rgbmap_info(ctx, raw_num);
 		b->rgbmap_i.w_bit = m_info.w_bit;
 		b->rgbmap_i.h_bit = m_info.h_bit;
@@ -8483,6 +8511,8 @@ void vi_irq_handler(struct cvi_vi_dev *vdev)
 
 	/* pre_fe0 ch0 frame start */
 	if (top_sts_2.bits.FRAME_START_FE0 & 0x1) {
+		if (tidesense_fe_only)
+			vdev->fe_sof_ns[ISP_PRERAW_A] = ktime_get_ns();
 		vi_record_sof_perf(vdev, ISP_PRERAW_A, ISP_FE_CH0);
 
 		if (!vdev->ctx.isp_pipe_cfg[ISP_PRERAW_A].is_offline_preraw)
@@ -8516,6 +8546,8 @@ void vi_irq_handler(struct cvi_vi_dev *vdev)
 
 	/* pre_fe1 ch0 frame start */
 	if (top_sts_2.bits.FRAME_START_FE1 & 0x1) {
+		if (tidesense_fe_only)
+			vdev->fe_sof_ns[ISP_PRERAW_B] = ktime_get_ns();
 		if (!vdev->ctx.isp_pipe_cfg[ISP_PRERAW_B].is_offline_preraw)
 			++vdev->pre_fe_sof_cnt[ISP_PRERAW_B][ISP_FE_CH0];
 

@@ -74,6 +74,7 @@ struct cvi_vi_dev {
 	struct list_head		qbuf_list[ISP_FE_CHN_MAX];
 	spinlock_t			qbuf_lock;
 	u8				qbuf_num[ISP_FE_CHN_MAX];
+	u64				fe_sof_ns[ISP_PRERAW_MAX];
 	u32				pre_fe_sof_cnt[ISP_PRERAW_VIRT_MAX][ISP_FE_CHN_MAX];
 	u32				pre_fe_frm_num[ISP_PRERAW_VIRT_MAX][ISP_FE_CHN_MAX];
 	u32				pre_be_frm_num[ISP_PRERAW_VIRT_MAX][ISP_BE_CHN_MAX];

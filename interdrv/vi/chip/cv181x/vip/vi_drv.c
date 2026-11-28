@@ -933,6 +933,8 @@ int ispblk_dma_config(struct isp_ctx *ctx, int dmaid, enum cvi_isp_raw raw_num, 
 	case ISP_BLK_ID_DMA_CTL7: //fe0_csibdg_se
 	case ISP_BLK_ID_DMA_CTL8: //fe1_csibdg_le
 	case ISP_BLK_ID_DMA_CTL9: //fe1_csibdg_se
+	case ISP_BLK_ID_DMA_CTL12: //fe1_csibdg_le
+	case ISP_BLK_ID_DMA_CTL13: //fe1_csibdg_se
 	case ISP_BLK_ID_DMA_CTL18: //fe2_csibdg_le
 	case ISP_BLK_ID_DMA_CTL19: //fe2_csibdg_se
 		/* csibdg */
@@ -1913,6 +1915,8 @@ int ispblk_dma_get_size(struct isp_ctx *ctx, int dmaid, uint32_t _w, uint32_t _h
 	case ISP_BLK_ID_DMA_CTL7: //fe0_csibdg_se
 	case ISP_BLK_ID_DMA_CTL8: //fe1_csibdg_le
 	case ISP_BLK_ID_DMA_CTL9: //fe1_csibdg_se
+	case ISP_BLK_ID_DMA_CTL12: //fe1_csibdg_le
+	case ISP_BLK_ID_DMA_CTL13: //fe1_csibdg_se
 	case ISP_BLK_ID_DMA_CTL18: //fe2_csibdg_le
 	case ISP_BLK_ID_DMA_CTL19: //fe2_csibdg_se
 		w = _w;
