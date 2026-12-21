@@ -28,6 +28,7 @@ int isp_start_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_smooth
 int isp_stop_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_smooth_raw_param *pstSmoothRawParam);
 int isp_get_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk *dump,
 			   u64 *fe_sof_ns);
+void tidesense_raw_rearm(struct cvi_vi_dev *vdev, enum cvi_isp_raw raw_num);
 int isp_put_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk *dump);
 
 void _isp_raw_dump_chk(struct cvi_vi_dev *vdev, const enum cvi_isp_raw raw_num, const uint32_t frm_num);
