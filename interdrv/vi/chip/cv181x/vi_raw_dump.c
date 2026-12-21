@@ -370,6 +370,7 @@ int isp_put_smooth_raw_dump(struct cvi_vi_dev *vdev, struct cvi_vip_isp_raw_blk 
 		isp_buf_queue(&raw_dump_b_se_q[b->raw_num], b_se);
 	}
 
+	tidesense_raw_rearm(vdev, raw_num);
 	return CVI_SUCCESS;
 }
 
